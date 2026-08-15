@@ -1,0 +1,44 @@
+name: Build and push loreserver
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag ou commit de EpicGames/lore à builder'
+        required: true
+        default: 'v0.9.5'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Lore source at the chosen ref
+        uses: actions/checkout@v4
+        with:
+          repository: EpicGames/lore
+          ref: ${{ github.event.inputs.ref }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: lore-server/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/lore-server:${{ github.event.inputs.ref }}
+            ghcr.io/${{ github.repository_owner }}/lore-server:latest
